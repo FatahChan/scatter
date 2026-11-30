@@ -76,10 +76,16 @@ export function InstallGuide({ link }: { link?: string }) {
           <p>On iPhone, Scatter can only send alerts once it's on your Home Screen.</p>
           <ol className="steps">
             <li>
-              Tap <b>Share</b> <ShareIcon /> in Safari's toolbar (bottom of the screen, or top on iPad).
+              <span>
+                Tap the <b>•••</b> button at the bottom right, then <b>Share</b> <ShareIcon />.{" "}
+                <span className="muted">(Older iPhones: tap Share in the toolbar.)</span>
+              </span>
             </li>
             <li>
-              Scroll down and tap <b>Add to Home Screen</b> <PlusIcon />.
+              <span>
+                Tap <b>View More</b>, then <b>Add to Home Screen</b> <PlusIcon />.{" "}
+                <span className="muted">(Older iPhones: scroll down to find it.)</span>
+              </span>
             </li>
             <li>
               Tap <b>Add</b>, then open <b>Scatter</b> from your Home Screen.
@@ -97,7 +103,9 @@ export function InstallGuide({ link }: { link?: string }) {
             <li>Copy the link below.</li>
             <li>Open Safari and paste it in the address bar.</li>
             <li>
-              Tap <b>Share</b> <ShareIcon />, then <b>Add to Home Screen</b> <PlusIcon />.
+              <span>
+                Tap <b>•••</b> → <b>Share</b> <ShareIcon /> → <b>View More</b> → <b>Add to Home Screen</b> <PlusIcon />.
+              </span>
             </li>
           </ol>
           <button className="btn" onClick={copy}>

@@ -37,6 +37,8 @@ interface Props {
   onPick?: (p: LatLng) => void;
   /** re-frame whenever the zone changes (lobby), instead of only once */
   followZone?: boolean;
+  /** maps inside a scrolling page: one finger scrolls the page, two move the map */
+  cooperative?: boolean;
   className?: string;
 }
 
@@ -72,7 +74,7 @@ function outsideFeature(c: Circle | null): GeoJSON.FeatureCollection {
   };
 }
 
-export function GameMap({ players, zone, nextZone, tracks, focus, now, onPick, followZone, className }: Props) {
+export function GameMap({ players, zone, nextZone, tracks, focus, now, onPick, followZone, cooperative, className }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const ready = useRef(false);
@@ -91,6 +93,7 @@ export function GameMap({ players, zone, nextZone, tracks, focus, now, onPick, f
       zoom: focus ? 15 : 1.5,
       attributionControl: { compact: true },
       pitchWithRotate: false,
+      cooperativeGestures: !!cooperative,
     });
     m.dragRotate.disable();
     m.touchZoomRotate.disableRotation();

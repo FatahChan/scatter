@@ -7,7 +7,7 @@ import { GameMap, type MapPlayer } from "./GameMap";
 import { InstallGuide, Sheet } from "./InstallGuide";
 import { Rules } from "./Home";
 import { meters } from "./format";
-import { enablePush, pushState, type PushState } from "./pwa";
+import { enablePush, hasPushSubscription, pushState, type PushState } from "./pwa";
 import { isSimulating, setSimulating, SIM_AVAILABLE, simulateMove } from "./useLocation";
 
 const opts = (xs: number[], fmt: (n: number) => string) => xs.map((v) => ({ v, label: fmt(v) }));
@@ -33,7 +33,14 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
     radiusTimer.current = setTimeout(() => patch({ zoneRadius: r }), 250);
   };
 
-  const center = s.zoneCenter ?? (loc.fix ? { lat: loc.fix.lat, lng: loc.fix.lng } : null);
+  // The zone starts where the host is, unless they pick a spot. Save it as soon as we
+  // know it so every player previews the same zone.
+  const hostFix = isHost && loc.fix ? { lat: loc.fix.lat, lng: loc.fix.lng } : null;
+  useEffect(() => {
+    if (hostFix && !s.zoneCenter) patch({ zoneCenter: hostFix });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!hostFix, s.zoneCenter]);
+  const center = s.zoneCenter ?? hostFix;
   const previewZone = s.zoneEnabled && center ? { center, radius } : null;
 
   const mapPlayers: MapPlayer[] = useMemo(
@@ -69,10 +76,30 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
 
   const turnOnPush = async () => {
     if (push === "needs-install") return setSheet("install");
-    const sub = await enablePush(creds);
-    if (sub) game.send({ type: "push", subscription: sub });
+    setPushError(null);
+    try {
+      const sub = await enablePush(creds);
+      if (sub) {
+        game.send({ type: "push", subscription: sub });
+        setSubscribed(true);
+      } else if (Notification.permission === "granted") setPushError("Couldn't subscribe to alerts. Try again.");
+    } catch (e) {
+      const msg = (e as Error)?.message || String(e);
+      setPushError(
+        /denied|not allowed/i.test(msg)
+          ? "This device refused alerts. Check Settings → Notifications → Scatter, then retry. (The iOS Simulator can't receive web push.)"
+          : `Alerts failed: ${msg}`,
+      );
+    }
     setPush(pushState());
   };
+  const [pushError, setPushError] = useState<string | null>(null);
+  // permission alone isn't enough: make sure a subscription really exists
+  const [subscribed, setSubscribed] = useState<boolean | null>(null);
+  useEffect(() => {
+    hasPushSubscription().then(setSubscribed);
+  }, [push]);
+  const pushOn = push === "on" && subscribed === true && !pushError;
 
   const leave = () => {
     if (!confirm("Leave this game?")) return;
@@ -114,11 +141,17 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
           action={loc.status === "idle" ? { label: "Allow", run: loc.enable } : undefined}
         />
         <Check
-          ok={push === "on"}
+          ok={pushOn}
           title="Alerts"
           detail={
-            push === "on"
+            pushError
+              ? pushError
+              : pushOn
               ? "You'll get pings and zone alerts in the background."
+              : push === "on" && subscribed === null
+              ? "Checking…"
+              : push === "on"
+              ? "Get alerts when your phone is locked."
               : push === "needs-install"
                 ? "On iPhone, install Scatter to your Home Screen first."
                 : push === "denied"
@@ -128,8 +161,8 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
                     : "Get alerts when your phone is locked."
           }
           action={
-            push === "off" || push === "needs-install"
-              ? { label: push === "needs-install" ? "How?" : "Turn on", run: turnOnPush }
+            push === "off" || push === "needs-install" || pushError || (push === "on" && subscribed === false)
+              ? { label: push === "needs-install" ? "How?" : pushError ? "Retry" : "Turn on", run: turnOnPush }
               : undefined
           }
         />
@@ -209,6 +242,7 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
               zone={previewZone}
               focus={center}
               followZone
+              cooperative
               now={game.serverNow()}
               onPick={(p) => {
                 if (isSimulating()) simulateMove(p);

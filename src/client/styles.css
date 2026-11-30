@@ -425,9 +425,11 @@ input[type="range"] {
 }
 .steps li {
   counter-increment: s;
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
+  /* block, not flex: bold words inside a step must flow as normal text */
+  display: block;
+  position: relative;
+  padding-left: 50px !important;
+  min-height: 50px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -435,7 +437,9 @@ input[type="range"] {
 }
 .steps li::before {
   content: counter(s);
-  flex: none;
+  position: absolute;
+  left: 12px;
+  top: 12px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -705,9 +709,13 @@ input[type="range"] {
   display: flex;
   flex-direction: column;
 }
-.play-map {
+/* maplibre's own stylesheet sets .maplibregl-map { position: relative } and loads
+   after ours, so be more specific here or the map collapses to nothing */
+.play > .play-map.maplibregl-map,
+.play > .play-map {
   position: absolute;
   inset: 0;
+  height: auto;
 }
 .hud {
   position: relative;
@@ -1049,4 +1057,21 @@ input[type="range"] {
   height: 320px;
   border-radius: 12px;
   overflow: hidden;
+}
+
+.resume .code {
+  color: #fff;
+  margin-left: 6px;
+}
+
+/* keep page content from scrolling underneath the status bar in the installed app */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background: var(--bg);
+  z-index: 45;
 }

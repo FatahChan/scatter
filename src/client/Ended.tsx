@@ -57,7 +57,7 @@ export function Ended({ view, creds }: GameProps) {
 
       <section className="card">
         <h2>Replay</h2>
-        <GameMap className="replay-map" players={players} zone={view.zone} tracks={tracks} now={t} />
+        <GameMap className="replay-map" cooperative players={players} zone={view.zone} tracks={tracks} now={t} />
         <input
           type="range"
           min={start}

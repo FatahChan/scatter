@@ -19,7 +19,28 @@ export function loadCreds(code: string): Creds | null {
   return null;
 }
 
+const LAST = "scatter:last";
+
+/** The most recent game on this device, so a relaunched app can jump back in. */
+export function lastGame(): string | null {
+  try {
+    const raw = localStorage.getItem(LAST);
+    if (!raw) return null;
+    const { code, at } = JSON.parse(raw);
+    // games are deleted after 7 days anyway
+    if (Date.now() - at > 7 * 24 * 3600_000 || !loadCreds(code)) return null;
+    return code;
+  } catch {
+    return null;
+  }
+}
+
 function saveCreds(c: Creds) {
+  try {
+    localStorage.setItem(LAST, JSON.stringify({ code: c.code, at: Date.now() }));
+  } catch {
+    /* ignore */
+  }
   for (const store of [sessionStorage, localStorage]) {
     try {
       store.setItem(key(c.code), JSON.stringify(c));
@@ -30,6 +51,11 @@ function saveCreds(c: Creds) {
 }
 
 export function forgetCreds(code: string) {
+  try {
+    if (JSON.parse(localStorage.getItem(LAST) ?? "{}").code === code) localStorage.removeItem(LAST);
+  } catch {
+    /* ignore */
+  }
   for (const store of [sessionStorage, localStorage]) {
     try {
       store.removeItem(key(code));

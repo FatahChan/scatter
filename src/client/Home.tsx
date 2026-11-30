@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CODE_LENGTH, isGameCode } from "../shared/protocol";
-import { createGame, joinGame, lastName } from "./api";
+import { createGame, joinGame, lastGame, lastName } from "./api";
 import { navigate } from "./App";
 import { InstallBanner, InstallGuide, Sheet } from "./InstallGuide";
 
@@ -11,6 +11,7 @@ export function Home() {
   const [error, setError] = useState<string | null>(null);
   const [showInstall, setShowInstall] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [resume] = useState(lastGame);
 
   const cleanCode = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, CODE_LENGTH);
 
@@ -39,6 +40,12 @@ export function Home() {
         <h1>Scatter</h1>
         <p className="tagline">Hide and seek for the real world. The zone shrinks. Don't get caught.</p>
       </header>
+
+      {resume && (
+        <button className="btn primary big resume" onClick={() => navigate(`/g/${resume}`)}>
+          Back to game <span className="code">{resume}</span>
+        </button>
+      )}
 
       <label className="field">
         <span>Your name</span>

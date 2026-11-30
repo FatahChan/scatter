@@ -95,7 +95,12 @@ export async function enablePush(creds: Creds): Promise<PushSubscriptionJSON | n
   if (!pushSupported()) return null;
   const perm = await Notification.requestPermission();
   if (perm !== "granted") return null;
-  const reg = await navigator.serviceWorker.ready;
+  const reg = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("the app's background worker didn't start; reload and try again")), 10_000),
+    ),
+  ]);
   let sub = await reg.pushManager.getSubscription();
   if (!sub) {
     const key = await vapidKey();
@@ -106,6 +111,17 @@ export async function enablePush(creds: Creds): Promise<PushSubscriptionJSON | n
   }
   tellServiceWorker(creds);
   return sub.toJSON();
+}
+
+/** True only if this device really has a push subscription, not just permission. */
+export async function hasPushSubscription(): Promise<boolean> {
+  if (!pushSupported()) return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return !!(await reg?.pushManager.getSubscription());
+  } catch {
+    return false;
+  }
 }
 
 /** Existing subscription, if notifications were already enabled earlier. */

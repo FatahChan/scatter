@@ -7,7 +7,7 @@ import { GameMap, type MapPlayer } from "./GameMap";
 import { InstallGuide, Sheet } from "./InstallGuide";
 import { Rules } from "./Home";
 import { meters } from "./format";
-import { enablePush, hasPushSubscription, pushState, type PushState } from "./pwa";
+import { enablePush, hasPushSubscription, preparePush, pushState, type PushState } from "./pwa";
 import { isSimulating, setSimulating, SIM_AVAILABLE, simulateMove } from "./useLocation";
 
 const opts = (xs: number[], fmt: (n: number) => string) => xs.map((v) => ({ v, label: fmt(v) }));
@@ -82,12 +82,12 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
       if (sub) {
         game.send({ type: "push", subscription: sub });
         setSubscribed(true);
-      } else if (Notification.permission === "granted") setPushError("Couldn't subscribe to alerts. Try again.");
+      } else if (Notification.permission !== "granted") setPushError("Alerts are blocked. Allow notifications for Scatter, then retry.");
     } catch (e) {
       const msg = (e as Error)?.message || String(e);
       setPushError(
         /denied|not allowed/i.test(msg)
-          ? "This device refused alerts. Check Settings → Notifications → Scatter, then retry. (The iOS Simulator can't receive web push.)"
+          ? `This device refused alerts (${msg}). Check Settings → Notifications → Scatter, then retry.`
           : `Alerts failed: ${msg}`,
       );
     }
@@ -99,6 +99,7 @@ export function Lobby({ game, view, creds, loc }: GameProps) {
   useEffect(() => {
     hasPushSubscription().then(setSubscribed);
   }, [push]);
+  useEffect(preparePush, []);
   const pushOn = push === "on" && subscribed === true && !pushError;
 
   const leave = () => {
